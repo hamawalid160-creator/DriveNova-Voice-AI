@@ -276,7 +276,245 @@ rag_badge = (
     f"({'Vector Embeddings' if USE_VECTOR_RAG else 'Keyword Cosine'})"
 )
 
-with gr.Blocks(title="DriveNova Voice AI") as demo:
+CUSTOM_CSS = """
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+:root, body, .gradio-container {
+    background: #09090b !important;
+    color: #f4f4f5 !important;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif !important;
+}
+
+.gradio-container {
+    max-width: 1180px !important;
+    margin: 0 auto !important;
+    padding: 24px 20px !important;
+}
+
+/* Headings */
+.gradio-container h1 {
+    font-size: 1.85rem !important;
+    font-weight: 700 !important;
+    letter-spacing: -0.025em !important;
+    background: linear-gradient(90deg, #ffffff 0%, #a5b4fc 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 4px !important;
+}
+
+/* Cards & Input Panels */
+.gradio-container .block,
+.gradio-container .form,
+.gradio-container .gr-box,
+.gradio-container .panel {
+    background: #111114 !important;
+    border: 1px solid #27272a !important;
+    border-radius: 14px !important;
+    box-shadow: 0 4px 24px rgba(0, 0, 0, 0.35) !important;
+}
+
+/* Labels */
+.gradio-container label > span,
+.gradio-container .label-wrap > span {
+    color: #a1a1aa !important;
+    font-size: 0.78rem !important;
+    font-weight: 600 !important;
+    letter-spacing: 0.04em !important;
+    text-transform: uppercase !important;
+}
+
+/* Text inputs & textareas */
+.gradio-container textarea,
+.gradio-container input[type="text"] {
+    background: #09090b !important;
+    border: 1px solid #27272a !important;
+    border-radius: 10px !important;
+    color: #f4f4f5 !important;
+    font-size: 0.95rem !important;
+    padding: 12px !important;
+}
+
+.gradio-container textarea:focus,
+.gradio-container input[type="text"]:focus {
+    border-color: #6366f1 !important;
+    box-shadow: 0 0 0 2px rgba(99, 102, 241, 0.25) !important;
+    outline: none !important;
+}
+
+/* Primary Button */
+.gradio-container button.primary {
+    background: linear-gradient(135deg, #4f46e5 0%, #2563eb 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    border-radius: 12px !important;
+    color: #ffffff !important;
+    font-weight: 600 !important;
+    font-size: 0.95rem !important;
+    padding: 12px 20px !important;
+    transition: all 0.2s ease !important;
+    box-shadow: 0 4px 16px rgba(79, 70, 229, 0.35) !important;
+}
+
+.gradio-container button.primary:hover {
+    transform: translateY(-1px) !important;
+    box-shadow: 0 6px 24px rgba(79, 70, 229, 0.55) !important;
+}
+
+/* Secondary Button */
+.gradio-container button.secondary {
+    background: #18181b !important;
+    border: 1px solid #3f3f46 !important;
+    border-radius: 12px !important;
+    color: #e4e4e7 !important;
+    font-weight: 500 !important;
+    transition: all 0.2s ease !important;
+}
+
+.gradio-container button.secondary:hover {
+    background: #27272a !important;
+    border-color: #52525b !important;
+}
+
+/* Markdown cards */
+.gradio-container .prose {
+    color: #e4e4e7 !important;
+    font-size: 0.93rem !important;
+    line-height: 1.6 !important;
+}
+
+/* Hide noisy Gradio footer */
+footer {
+    display: none !important;
+}
+"""
+
+
+# --- Embedded Hands-Free Wake Word ("Wake up Nova") ---
+import threading, time, wave, tempfile, winsound
+import numpy as np
+import sounddevice as sd
+from faster_whisper import WhisperModel
+
+WAKE_THREAD_STATE = {
+    "enabled": False,
+    "thread": None,
+    "version": 0,
+    "last_seen": 0,
+    "status": "Hands-Free: Off",
+    "latest": None,
+}
+_WAKE_LOCK = threading.Lock()
+_WAKE_MODEL = None
+_TARGET_RATE = 16000
+_WAKE_PHRASES = ["wake up nova", "wakeup nova", "wake up, nova", "hey nova", "wake up noah"]
+
+def _pick_wake_mic():
+    for dev in [9, 5, 4, 1, None]:
+        try:
+            info = sd.query_devices(dev, "input")
+            sr = int(info["default_samplerate"])
+            for ch in [1, min(2, max(1, int(info["max_input_channels"])))]:
+                with sd.InputStream(device=dev, samplerate=sr, channels=ch, dtype="float32"):
+                    pass
+                return dev, sr, ch
+        except Exception:
+            continue
+    return None, 48000, 1
+
+def _to_mono_16k(audio, src_rate):
+    if audio.ndim > 1:
+        audio = np.mean(audio, axis=1)
+    audio = audio.astype(np.float32)
+    if src_rate == _TARGET_RATE:
+        return audio
+    n = int(len(audio) * _TARGET_RATE / src_rate)
+    return np.interp(np.linspace(0, len(audio) - 1, n), np.arange(len(audio)), audio).astype(np.float32)
+
+def _save_wav(audio_f32, path):
+    pcm16 = np.int16(np.clip(audio_f32, -1.0, 1.0) * 32767)
+    with wave.open(path, "wb") as wf:
+        wf.setnchannels(1)
+        wf.setsampwidth(2)
+        wf.setframerate(_TARGET_RATE)
+        wf.writeframes(pcm16.tobytes())
+
+def _wake_loop():
+    global _WAKE_MODEL
+    dev, sr, ch = _pick_wake_mic()
+    if _WAKE_MODEL is None:
+        _WAKE_MODEL = WhisperModel("tiny.en", device="cpu", compute_type="int8")
+
+    while WAKE_THREAD_STATE["enabled"]:
+        try:
+            WAKE_THREAD_STATE["status"] = "Hands-Free: Listening for 'Wake up Nova'..."
+            audio = sd.rec(int(2.5 * sr), samplerate=sr, channels=ch, dtype="float32", device=dev)
+            sd.wait()
+            if not WAKE_THREAD_STATE["enabled"]:
+                break
+            chunk = _to_mono_16k(audio, sr)
+            if float(np.sqrt(np.mean(chunk ** 2))) < 0.008:
+                continue
+
+            with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
+                wpath = tmp.name
+            _save_wav(chunk, wpath)
+            segs, _ = _WAKE_MODEL.transcribe(wpath, language="en", vad_filter=True)
+            text = " ".join(s.text for s in segs).strip().lower()
+
+            if any(p in text for p in _WAKE_PHRASES):
+                WAKE_THREAD_STATE["status"] = "Hands-Free: Listening to your question..."
+                winsound.Beep(880, 150)
+                frames, silent_t, total_t = [], 0.0, 0.0
+                with sd.InputStream(device=dev, samplerate=sr, channels=ch, dtype="float32") as stream:
+                    while total_t < 12.0 and WAKE_THREAD_STATE["enabled"]:
+                        data, _ = stream.read(int(0.25 * sr))
+                        blk = _to_mono_16k(data, sr)
+                        frames.append(blk)
+                        total_t += 0.25
+                        if float(np.sqrt(np.mean(blk ** 2))) < 0.012:
+                            silent_t += 0.25
+                            if total_t > 1.2 and silent_t >= 1.6:
+                                break
+                        else:
+                            silent_t = 0.0
+                winsound.Beep(520, 120)
+                q_audio = np.concatenate(frames)
+                if float(np.sqrt(np.mean(q_audio ** 2))) < 0.008:
+                    continue
+                with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as qtmp:
+                    qpath = qtmp.name
+                _save_wav(q_audio, qpath)
+                WAKE_THREAD_STATE["status"] = "Hands-Free: Thinking..."
+                res = handle_voice_flat(qpath, "handsfree-session", [])
+                with _WAKE_LOCK:
+                    WAKE_THREAD_STATE["latest"] = res
+                    WAKE_THREAD_STATE["version"] += 1
+        except Exception as e:
+            WAKE_THREAD_STATE["status"] = f"Hands-Free Error: {e}"
+            time.sleep(1.5)
+    WAKE_THREAD_STATE["status"] = "Hands-Free: Off"
+
+def toggle_wake_mode(enabled):
+    WAKE_THREAD_STATE["enabled"] = bool(enabled)
+    if enabled:
+        t = WAKE_THREAD_STATE["thread"]
+        if t is None or not t.is_alive():
+            nt = threading.Thread(target=_wake_loop, daemon=True)
+            WAKE_THREAD_STATE["thread"] = nt
+            nt.start()
+        return "Hands-Free: Starting microphone..."
+    return "Hands-Free: Off"
+
+def poll_wake_result():
+    with _WAKE_LOCK:
+        v = WAKE_THREAD_STATE["version"]
+        if v == WAKE_THREAD_STATE["last_seen"] or WAKE_THREAD_STATE["latest"] is None:
+            return (gr.skip(),) * 10 + (WAKE_THREAD_STATE["status"],)
+        WAKE_THREAD_STATE["last_seen"] = v
+        res = WAKE_THREAD_STATE["latest"]
+    return tuple(res) + (WAKE_THREAD_STATE["status"],)
+
+
+with gr.Blocks(title="DriveNova Voice AI", css=CUSTOM_CSS) as demo:
     gr.Markdown(
         "# DriveNova Voice AI Assistant\n"
         f"**Status:** {rag_badge} | **Enhancements:** Voice-Optimized RAG · Guardrails & Escalation · Live Latency & Memory Dashboard"
@@ -288,6 +526,9 @@ with gr.Blocks(title="DriveNova Voice AI") as demo:
         audio_in = gr.Audio(sources=["microphone"], type="filepath", label="Speak your question")
     with gr.Row():
         submit_btn = gr.Button("Ask DriveNova", variant="primary")
+        with gr.Row():
+            wake_toggle = gr.Checkbox(label="Hands-Free Mode ('Wake up Nova')", value=False)
+            wake_status = gr.Textbox(label="Wake Word Status", value="Hands-Free: Off", interactive=False)
         reset_btn = gr.Button("Reset Session Memory", variant="secondary")
 
     guard_out = gr.Textbox(label="Guardrail & Escalation Status", value="Guardrail Status: Ready", interactive=False)
@@ -325,6 +566,21 @@ with gr.Blocks(title="DriveNova Voice AI") as demo:
         ],
     )
 
+
+    wake_toggle.change(fn=toggle_wake_mode, inputs=[wake_toggle], outputs=[wake_status])
+    _wake_timer = gr.Timer(1.0)
+    _wake_timer.tick(
+        fn=poll_wake_result,
+        outputs=[
+            transcript_out, reply_out, rag_out, guard_out, metrics_out,
+            audio_out, qr_out, session_state, history_state, history_out,
+            wake_status
+        ]
+    )
+
 if __name__ == "__main__":
-    demo.launch()
+    import inspect
+    _kw = {"css": CUSTOM_CSS} if "css" in inspect.signature(demo.launch).parameters else {}
+    demo.launch(**_kw)
+
 
