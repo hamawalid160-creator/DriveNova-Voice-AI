@@ -405,10 +405,10 @@ WAKE_THREAD_STATE = {
 _WAKE_LOCK = threading.Lock()
 _WAKE_MODEL = None
 _TARGET_RATE = 16000
-_WAKE_PHRASES = ["wake up nova", "wakeup nova", "wake up, nova", "hey nova", "wake up noah"]
+_WAKE_PHRASES = ["wake up nova", "wakeup nova", "wake up, nova", "hey nova", "wake up noah", "wake up mobile", "wake up, mobile"]
 
 def _pick_wake_mic():
-    for dev in [9, 5, 4, 1, None]:
+    for dev in [1, 5, 4, 9, None]:
         try:
             info = sd.query_devices(dev, "input")
             sr = int(info["default_samplerate"])
@@ -582,5 +582,6 @@ if __name__ == "__main__":
     import inspect
     _kw = {"css": CUSTOM_CSS} if "css" in inspect.signature(demo.launch).parameters else {}
     demo.launch(**_kw)
+
 
 
