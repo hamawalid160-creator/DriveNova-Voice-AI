@@ -441,7 +441,7 @@ def _wake_loop():
     global _WAKE_MODEL
     dev, sr, ch = _pick_wake_mic()
     if _WAKE_MODEL is None:
-        _WAKE_MODEL = WhisperModel("tiny.en", device="cpu", compute_type="int8")
+        _WAKE_MODEL = WhisperModel("base.en", device="cpu", compute_type="int8")
 
     while WAKE_THREAD_STATE["enabled"]:
         try:
@@ -457,7 +457,7 @@ def _wake_loop():
             with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
                 wpath = tmp.name
             _save_wav(chunk, wpath)
-            segs, _ = _WAKE_MODEL.transcribe(wpath, language="en", vad_filter=True)
+            segs, _ = _WAKE_MODEL.transcribe(wpath, language="en", vad_filter=True, initial_prompt='Wake up Nova')
             text = " ".join(s.text for s in segs).strip().lower()
 
             if any(p in text for p in _WAKE_PHRASES):
@@ -514,11 +514,128 @@ def poll_wake_result():
     return tuple(res) + (WAKE_THREAD_STATE["status"],)
 
 
+
+
+CUSTOM_CSS += """
+/* Deep dark Gemini-inspired background */
+.gradio-container {
+    background: radial-gradient(circle at 50% 0%, #111827 0%, #050507 60%, #000000 100%) !important;
+    color: #f3f4f6 !important;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
+    max-width: 1050px !important;
+    margin: 0 auto !important;
+}
+
+/* Clean rounded glass cards */
+.gr-box, .gr-form, .gr-panel, .block {
+    background: rgba(20, 22, 28, 0.72) !important;
+    border: 1px solid rgba(255, 255, 255, 0.08) !important;
+    border-radius: 20px !important;
+    backdrop-filter: blur(14px) !important;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45) !important;
+}
+
+/* Glowing Siri/Gemini-style Voice Orb */
+.nova-orb-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 20px 0 10px 0;
+}
+
+.nova-orb {
+    position: relative;
+    width: 96px;
+    height: 96px;
+    border-radius: 50%;
+    background: conic-gradient(from 0deg, #3b82f6, #8b5cf6, #ec4899, #22d3ee, #3b82f6);
+    box-shadow:
+        0 0 28px rgba(99, 102, 241, 0.65),
+        0 0 60px rgba(34, 211, 238, 0.35),
+        inset 0 0 24px rgba(255, 255, 255, 0.45);
+    animation: nova-spin 6s linear infinite, nova-pulse 3s ease-in-out infinite;
+    cursor: pointer;
+    transition: transform 0.25s ease, box-shadow 0.25s ease;
+    border: none;
+}
+
+.nova-orb::after {
+    content: "";
+    position: absolute;
+    inset: 10px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.85), rgba(139,92,246,0.35) 45%, rgba(5,5,10,0.85) 100%);
+    filter: blur(3px);
+}
+
+.nova-orb:hover {
+    transform: scale(1.08);
+    box-shadow:
+        0 0 40px rgba(139, 92, 246, 0.85),
+        0 0 80px rgba(34, 211, 238, 0.55);
+}
+
+.nova-orb-label {
+    margin-top: 12px;
+    font-size: 0.9rem;
+    letter-spacing: 0.04em;
+    color: #9ca3af;
+}
+
+@keyframes nova-spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+@keyframes nova-pulse {
+    0%, 100% { filter: brightness(1) saturate(1.1); }
+    50% { filter: brightness(1.25) saturate(1.35); }
+}
+
+/* Pill-shaped modern buttons */
+button.primary, button.secondary {
+    border-radius: 9999px !important;
+    font-weight: 600 !important;
+    transition: all 0.2s ease !important;
+}
+
+button.primary {
+    background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 55%, #ec4899 100%) !important;
+    border: none !important;
+    box-shadow: 0 4px 20px rgba(99, 102, 241, 0.45) !important;
+}
+
+button.secondary {
+    background: rgba(255, 255, 255, 0.06) !important;
+    border: 1px solid rgba(255, 255, 255, 0.14) !important;
+    color: #e5e7eb !important;
+}
+
+textarea, input[type="text"] {
+    background: rgba(10, 12, 18, 0.85) !important;
+    border: 1px solid rgba(255, 255, 255, 0.1) !important;
+    border-radius: 14px !important;
+    color: #f9fafb !important;
+}
+
+footer { display: none !important; }
+"""
+
 with gr.Blocks(title="DriveNova Voice AI", css=CUSTOM_CSS) as demo:
     gr.Markdown(
         "# DriveNova Voice AI Assistant\n"
         f"**Status:** {rag_badge} | **Enhancements:** Voice-Optimized RAG · Guardrails & Escalation · Live Latency & Memory Dashboard"
     )
+
+    gr.HTML("""
+    <div class="nova-orb-wrap">
+        <button class="nova-orb" type="button" title="Ask DriveNova"
+            onclick="document.querySelector('button.primary')?.click()"></button>
+        <div class="nova-orb-label">Say <strong>&ldquo;Wake up Nova&rdquo;</strong> or click the orb</div>
+    </div>
+    """)
+
     session_state = gr.State(lambda: f"voice-{uuid.uuid4().hex[:8]}")
     history_state = gr.State([])
 
@@ -582,6 +699,7 @@ if __name__ == "__main__":
     import inspect
     _kw = {"css": CUSTOM_CSS} if "css" in inspect.signature(demo.launch).parameters else {}
     demo.launch(**_kw)
+
 
 
 
