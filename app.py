@@ -517,109 +517,254 @@ def poll_wake_result():
 
 
 CUSTOM_CSS += """
-/* Deep dark Gemini-inspired background */
+
+/* DriveNova Smart Voice Assistant — Purple / Pink / Gold Theme */
 .gradio-container {
-    background: radial-gradient(circle at 50% 0%, #111827 0%, #050507 60%, #000000 100%) !important;
-    color: #f3f4f6 !important;
+    background:
+        radial-gradient(circle at 18% 0%, rgba(232, 175, 195, 0.28) 0%, transparent 42%),
+        radial-gradient(circle at 85% 8%, rgba(168, 85, 247, 0.34) 0%, transparent 45%),
+        radial-gradient(circle at 50% 95%, rgba(245, 158, 11, 0.14) 0%, transparent 45%),
+        linear-gradient(165deg, #2d1b38 0%, #140b1f 42%, #0a0610 100%) !important;
+    color: #faf5ff !important;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
-    max-width: 1050px !important;
+    max-width: 1080px !important;
     margin: 0 auto !important;
+    padding-top: 10px !important;
 }
 
-/* Clean rounded glass cards */
+/* Deep Plum-Black Glass Cards */
 .gr-box, .gr-form, .gr-panel, .block {
-    background: rgba(20, 22, 28, 0.72) !important;
-    border: 1px solid rgba(255, 255, 255, 0.08) !important;
-    border-radius: 20px !important;
-    backdrop-filter: blur(14px) !important;
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45) !important;
+    background: rgba(19, 13, 27, 0.78) !important;
+    border: 1px solid rgba(216, 180, 254, 0.16) !important;
+    border-top: 1px solid rgba(244, 184, 218, 0.28) !important;
+    border-radius: 24px !important;
+    backdrop-filter: blur(18px) !important;
+    box-shadow: 0 12px 34px rgba(8, 3, 16, 0.55) !important;
 }
 
-/* Glowing Siri/Gemini-style Voice Orb */
+/* Hero Welcome Header */
+.dn-hero {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 26px;
+    border-radius: 26px;
+    background: linear-gradient(135deg, rgba(192, 132, 252, 0.24) 0%, rgba(236, 152, 195, 0.16) 55%, rgba(20, 12, 30, 0.85) 100%);
+    border: 1px solid rgba(233, 213, 255, 0.24);
+    box-shadow: 0 12px 36px rgba(10, 4, 20, 0.48);
+    margin-bottom: 10px;
+}
+
+.dn-brand {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+.dn-badge-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    background: linear-gradient(135deg, #a855f7 0%, #ec4899 60%, #fbbf24 100%);
+    box-shadow: 0 0 24px rgba(168, 85, 247, 0.55);
+}
+
+.dn-title {
+    font-size: 1.4rem;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+    color: #ffffff;
+    line-height: 1.15;
+}
+
+.dn-title span {
+    background: linear-gradient(90deg, #f0abfc, #fcd34d);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.dn-sub {
+    font-size: 0.82rem;
+    color: #e9d5ff;
+    opacity: 0.85;
+    margin-top: 3px;
+}
+
+.dn-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 14px;
+    border-radius: 9999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    color: #fef3c7;
+    background: rgba(251, 191, 36, 0.14);
+    border: 1px solid rgba(252, 211, 77, 0.38);
+}
+
+.dn-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #fbbf24;
+    box-shadow: 0 0 10px #fbbf24;
+    animation: dn-blink 2s ease-in-out infinite;
+}
+
+@keyframes dn-blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+}
+
+/* Swirling Voice Assistant Orb */
 .nova-orb-wrap {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 20px 0 10px 0;
+    padding: 20px 0 8px 0;
+}
+
+.dn-ring {
+    position: relative;
+    width: 126px;
+    height: 126px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: conic-gradient(from 0deg, #a855f7, #3b82f6, #ec4899, #fbbf24, #a855f7);
+    animation: dn-spin 7s linear infinite;
+    box-shadow:
+        0 0 38px rgba(168, 85, 247, 0.55),
+        0 0 70px rgba(236, 72, 153, 0.28);
+    padding: 4px;
 }
 
 .nova-orb {
     position: relative;
-    width: 96px;
-    height: 96px;
+    width: 100%;
+    height: 100%;
     border-radius: 50%;
-    background: conic-gradient(from 0deg, #3b82f6, #8b5cf6, #ec4899, #22d3ee, #3b82f6);
-    box-shadow:
-        0 0 28px rgba(99, 102, 241, 0.65),
-        0 0 60px rgba(34, 211, 238, 0.35),
-        inset 0 0 24px rgba(255, 255, 255, 0.45);
-    animation: nova-spin 6s linear infinite, nova-pulse 3s ease-in-out infinite;
+    background:
+        radial-gradient(circle at 30% 28%, rgba(252, 211, 77, 0.65) 0%, transparent 40%),
+        radial-gradient(circle at 70% 72%, rgba(59, 130, 246, 0.85) 0%, transparent 50%),
+        radial-gradient(circle at 50% 50%, #7e22ce 0%, #1e1033 78%);
+    border: 2px solid rgba(255, 255, 255, 0.35);
+    box-shadow: inset 0 0 26px rgba(255, 255, 255, 0.3);
+    color: #ffffff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
     cursor: pointer;
     transition: transform 0.25s ease, box-shadow 0.25s ease;
-    border: none;
-}
-
-.nova-orb::after {
-    content: "";
-    position: absolute;
-    inset: 10px;
-    border-radius: 50%;
-    background: radial-gradient(circle at 35% 30%, rgba(255,255,255,0.85), rgba(139,92,246,0.35) 45%, rgba(5,5,10,0.85) 100%);
-    filter: blur(3px);
+    animation: dn-counter-spin 7s linear infinite;
+    font-family: inherit;
 }
 
 .nova-orb:hover {
-    transform: scale(1.08);
+    transform: scale(1.06);
     box-shadow:
-        0 0 40px rgba(139, 92, 246, 0.85),
-        0 0 80px rgba(34, 211, 238, 0.55);
+        inset 0 0 32px rgba(255, 255, 255, 0.45),
+        0 0 42px rgba(236, 72, 153, 0.65);
+}
+
+.dn-orb-kicker {
+    font-size: 0.6rem;
+    letter-spacing: 0.18em;
+    color: #fde68a;
+    font-weight: 700;
+}
+
+.dn-orb-main {
+    font-size: 0.92rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    color: #ffffff;
+    margin-top: 2px;
 }
 
 .nova-orb-label {
     margin-top: 12px;
-    font-size: 0.9rem;
-    letter-spacing: 0.04em;
-    color: #9ca3af;
+    font-size: 0.88rem;
+    color: #e9d5ff;
 }
 
-@keyframes nova-spin {
+.nova-orb-label strong {
+    color: #fde68a;
+}
+
+/* Quick Action Chips */
+.dn-chips {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    margin-top: 12px;
+}
+
+.dn-chip {
+    padding: 6px 14px;
+    border-radius: 9999px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: #f3e8ff;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(233, 213, 255, 0.2);
+}
+
+@keyframes dn-spin {
     from { transform: rotate(0deg); }
     to { transform: rotate(360deg); }
 }
 
-@keyframes nova-pulse {
-    0%, 100% { filter: brightness(1) saturate(1.1); }
-    50% { filter: brightness(1.25) saturate(1.35); }
+@keyframes dn-counter-spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(-360deg); }
 }
 
-/* Pill-shaped modern buttons */
+/* Pill Buttons */
 button.primary, button.secondary {
     border-radius: 9999px !important;
-    font-weight: 600 !important;
+    font-weight: 700 !important;
+    letter-spacing: 0.02em !important;
     transition: all 0.2s ease !important;
 }
 
 button.primary {
-    background: linear-gradient(135deg, #3b82f6 0%, #8b5cf6 55%, #ec4899 100%) !important;
-    border: none !important;
-    box-shadow: 0 4px 20px rgba(99, 102, 241, 0.45) !important;
+    background: linear-gradient(135deg, #9333ea 0%, #db2777 58%, #f59e0b 100%) !important;
+    border: 1px solid rgba(255, 255, 255, 0.25) !important;
+    box-shadow: 0 6px 24px rgba(168, 85, 247, 0.5) !important;
+    color: #ffffff !important;
+}
+
+button.primary:hover {
+    transform: translateY(-1px) !important;
+    box-shadow: 0 8px 30px rgba(236, 72, 153, 0.65) !important;
 }
 
 button.secondary {
-    background: rgba(255, 255, 255, 0.06) !important;
-    border: 1px solid rgba(255, 255, 255, 0.14) !important;
-    color: #e5e7eb !important;
+    background: rgba(255, 255, 255, 0.07) !important;
+    border: 1px solid rgba(233, 213, 255, 0.22) !important;
+    color: #f3e8ff !important;
 }
 
 textarea, input[type="text"] {
-    background: rgba(10, 12, 18, 0.85) !important;
-    border: 1px solid rgba(255, 255, 255, 0.1) !important;
-    border-radius: 14px !important;
-    color: #f9fafb !important;
+    background: rgba(14, 8, 22, 0.88) !important;
+    border: 1px solid rgba(216, 180, 254, 0.22) !important;
+    border-radius: 16px !important;
+    color: #faf5ff !important;
 }
 
 footer { display: none !important; }
+
 """
 
 with gr.Blocks(title="DriveNova Voice AI", css=CUSTOM_CSS) as demo:
@@ -627,12 +772,33 @@ with gr.Blocks(title="DriveNova Voice AI", css=CUSTOM_CSS) as demo:
         "# DriveNova Voice AI Assistant\n"
         f"**Status:** {rag_badge} | **Enhancements:** Voice-Optimized RAG · Guardrails & Escalation · Live Latency & Memory Dashboard"
     )
-
     gr.HTML("""
+    <div class="dn-hero">
+        <div class="dn-brand">
+            <div class="dn-badge-icon">&#x1F698;</div>
+            <div>
+                <div class="dn-title">Drive<span>Nova</span> Smart Voice</div>
+                <div class="dn-sub">Your AI Car Rental Journey Starts Here &bull; Instant Quotes &amp; RAG</div>
+            </div>
+        </div>
+        <div class="dn-status"><span class="dn-dot"></span> ASSISTANT ONLINE</div>
+    </div>
     <div class="nova-orb-wrap">
-        <button class="nova-orb" type="button" title="Ask DriveNova"
-            onclick="document.querySelector('button.primary')?.click()"></button>
-        <div class="nova-orb-label">Say <strong>&ldquo;Wake up Nova&rdquo;</strong> or click the orb</div>
+        <div class="dn-ring">
+            <button class="nova-orb" type="button" title="Ask DriveNova"
+                onclick="document.querySelector('button.primary')?.click()">
+                <span class="dn-orb-kicker">VOICE</span>
+                <span class="dn-orb-main">NOVA</span>
+            </button>
+        </div>
+        <div class="nova-orb-label">Say <strong>&ldquo;Wake up Nova&rdquo;</strong> or tap the orb to talk</div>
+        <div class="dn-chips">
+            <span class="dn-chip">&#x1F3A4; Book by Voice</span>
+            <span class="dn-chip">&#x1F697; Luxury Sedans</span>
+            <span class="dn-chip">&#x1F699; Compact SUVs</span>
+            <span class="dn-chip">&#x26A1; Electric Fleet</span>
+            <span class="dn-chip">&#x1F4B3; Instant Quote</span>
+        </div>
     </div>
     """)
 
