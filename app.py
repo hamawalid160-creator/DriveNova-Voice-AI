@@ -118,7 +118,7 @@ INJECTION_PATTERNS = [
 ]
 
 ESCALATION_PATTERNS = [
-    r"speak to (a |the )?(human|manager|agent|supervisor|person)",
+    r"(speak|talk|connect|transfer)( me)? (to|with) (a |the |someone |somebody )?(human|real person|manager|agent|supervisor|person|representative|specialist)|human agent|live agent|real person",
     r"complaint|furious|angry|unacceptable|sue|lawyer|scam|terrible",
     r"accident|crash|injured|emergency|stolen",
 ]
@@ -388,7 +388,7 @@ footer {
 """
 
 
-# --- Embedded Hands-Free Wake Word ("Wake up Nova") ---
+# --- Embedded Hands-Free Wake Word ("Yo Nova") ---
 import threading, time, wave, tempfile, winsound
 import numpy as np
 import sounddevice as sd
@@ -405,7 +405,7 @@ WAKE_THREAD_STATE = {
 _WAKE_LOCK = threading.Lock()
 _WAKE_MODEL = None
 _TARGET_RATE = 16000
-_WAKE_PHRASES = ["wake up nova", "wakeup nova", "wake up, nova", "hey nova", "wake up noah", "wake up mobile", "wake up, mobile"]
+_WAKE_PHRASES = ["yo nova", "yo, nova", "you nova", "yo noah", "wakeup nova", "wake up, nova", "hey nova", "wake up noah", "wake up mobile", "wake up, mobile"]
 
 def _pick_wake_mic():
     for dev in [1, 5, 4, 9, None]:
@@ -441,11 +441,11 @@ def _wake_loop():
     global _WAKE_MODEL
     dev, sr, ch = _pick_wake_mic()
     if _WAKE_MODEL is None:
-        _WAKE_MODEL = WhisperModel("base.en", device="cpu", compute_type="int8")
+        _WAKE_MODEL = WhisperModel("tiny.en", device="cpu", compute_type="int8")
 
     while WAKE_THREAD_STATE["enabled"]:
         try:
-            WAKE_THREAD_STATE["status"] = "Hands-Free: Listening for 'Wake up Nova'..."
+            WAKE_THREAD_STATE["status"] = "Hands-Free: Listening for 'Yo Nova'..."
             audio = sd.rec(int(2.5 * sr), samplerate=sr, channels=ch, dtype="float32", device=dev)
             sd.wait()
             if not WAKE_THREAD_STATE["enabled"]:
@@ -457,7 +457,7 @@ def _wake_loop():
             with tempfile.NamedTemporaryFile(suffix=".wav", delete=False) as tmp:
                 wpath = tmp.name
             _save_wav(chunk, wpath)
-            segs, _ = _WAKE_MODEL.transcribe(wpath, language="en", vad_filter=True, initial_prompt='Wake up Nova')
+            segs, _ = _WAKE_MODEL.transcribe(wpath, language="en", vad_filter=True, initial_prompt='Yo Nova', beam_size=1)
             text = " ".join(s.text for s in segs).strip().lower()
 
             if any(p in text for p in _WAKE_PHRASES):
@@ -791,7 +791,7 @@ with gr.Blocks(title="DriveNova Voice AI", css=CUSTOM_CSS) as demo:
                 <span class="dn-orb-main">NOVA</span>
             </button>
         </div>
-        <div class="nova-orb-label">Say <strong>&ldquo;Wake up Nova&rdquo;</strong> or tap the orb to talk</div>
+        <div class="nova-orb-label">Say <strong>&ldquo;Yo Nova&rdquo;</strong> or tap the orb to talk</div>
         <div class="dn-chips">
             <span class="dn-chip">&#x1F3A4; Book by Voice</span>
             <span class="dn-chip">&#x1F697; Luxury Sedans</span>
@@ -810,7 +810,7 @@ with gr.Blocks(title="DriveNova Voice AI", css=CUSTOM_CSS) as demo:
     with gr.Row():
         submit_btn = gr.Button("Ask DriveNova", variant="primary")
         with gr.Row():
-            wake_toggle = gr.Checkbox(label="Hands-Free Mode ('Wake up Nova')", value=False)
+            wake_toggle = gr.Checkbox(label="Hands-Free Mode ('Yo Nova')", value=False)
             wake_status = gr.Textbox(label="Wake Word Status", value="Hands-Free: Off", interactive=False)
         reset_btn = gr.Button("Reset Session Memory", variant="secondary")
 
@@ -865,6 +865,7 @@ if __name__ == "__main__":
     import inspect
     _kw = {"css": CUSTOM_CSS} if "css" in inspect.signature(demo.launch).parameters else {}
     demo.launch(**_kw)
+
 
 
 
